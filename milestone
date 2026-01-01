@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+for py in python3.14 python3.13 python3.12 python3.11 python3; do
+    if command -v "$py" >/dev/null && "$py" -c 'import tomllib' 2>/dev/null; then
+        exec "$py" -IB -c 'import pathlib,sys
+sys.path.insert(0,str(pathlib.Path(sys.argv.pop(1)).resolve().parent))
+from kit.cli import main
+sys.exit(main())' "$0" "$@"
+    fi
+done
+echo 'Foreman needs Python 3.11 or newer.' >&2
+exit 2

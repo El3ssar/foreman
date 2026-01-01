@@ -1,0 +1,4 @@
+interface:
+  display_name: "Plan a Milestone"
+  short_description: "Interview me about one approved roadmap goal"
+  default_prompt: "Use $milestone-plan to interview me about one eligible milestone."

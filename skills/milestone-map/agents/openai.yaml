@@ -1,0 +1,4 @@
+interface:
+  display_name: "Map Capabilities"
+  short_description: "Describe project scope and stop for review"
+  default_prompt: "Use $milestone-map to map capabilities only and wait for my decision."

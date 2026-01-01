@@ -1,0 +1,86 @@
+#!/bin/sh
+# A complete offline smoke test. Keep the candidate available for inspection.
+set -eu
+bin=$(cd "$(dirname "$0")" && pwd)/milestone
+tmp=${TMPDIR:-/tmp}
+root=$(mktemp -d "${tmp%/}/foreman-demo.XXXXXXXX")
+echo "Temporary pilot $root"
+cd "$root"
+git init -q -b main project
+cat > worker <<'EOF'
+#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+prompt=sys.stdin.read()
+file=Path("distance.py")
+if os.environ["MILESTONE_ROLE"]=="coder":
+    fix="Reversed endpoints" in prompt
+    file.write_text("def distance(a, b):\n    return "+("abs(a - b)" if fix else "b - a")+"\n")
+    verdict,message="done","Implemented distance."
+elif prompt.startswith("FOREMAN DESIGN REVIEW"):
+    proposal=prompt.split("\nProposal: ",1)[1].splitlines()[0]
+    plan=json.loads(proposal)["milestone"]
+    task,=plan["tasks"]
+    examples=Path("examples.py").read_text()
+    if (task["owns"]==["distance.py"] and plan["protected"]==["examples.py"]
+            and task["checks"]==["forward"] and plan["acceptance"]==["reverse"]
+            and all(plan["checks"][name]==["python3","examples.py",name]
+                    for name in ("forward","reverse"))
+            and "assert distance(2, 5)==3" in examples and "assert distance(5, 2)==3" in examples):
+        verdict,message="pass","Protected examples cover both orders with separate reverse acceptance."
+    else:
+        verdict,message="revise","Limit edits to distance.py and protect both endpoint examples."
+elif "b - a" in file.read_text():
+    verdict,message="revise","Reversed endpoints must give a positive distance."
+else:
+    verdict,message="pass","Both endpoint orders are handled."
+print(json.dumps(dict(verdict=verdict,message=message)))
+EOF
+chmod +x worker
+cd project
+# The driver copies the project's Git identity into each isolated clone.
+git config --local user.name "Offline Demo"
+git config --local user.email "demo@example.invalid"
+# Simulate owner decisions only in this disposable fixture.
+"$bin" init
+echo '[areas]
+math="Measure distances"' > .milestone/capabilities.toml
+"$bin" approve map "$("$bin" map | awk 'END {print $NF}')"
+echo '[[milestones]]
+id="distance"
+goal="Distance on a number line is symmetric."
+areas=["math"]' > .milestone/roadmap.toml
+"$bin" approve roadmap "$("$bin" roadmap | awk 'END {print $NF}')"
+"$bin" interview distance
+cat > .milestone/plan.toml <<'EOF'
+id="distance"
+goal="Distance on a number line is symmetric."
+protected=["examples.py"]
+acceptance=["reverse"]
+[checks]
+forward=["python3","examples.py","forward"]
+reverse=["python3","examples.py","reverse"]
+[[tasks]]
+id="implement"
+goal="Implement distance(a,b) in distance.py for both endpoint orders."
+owns=["distance.py"]
+checks=["forward"]
+EOF
+cat > examples.py <<'EOF'
+import sys
+from distance import distance
+if sys.argv[1]=="forward":
+    assert distance(2, 5)==3
+else:
+    assert distance(5, 2)==3
+EOF
+git add .
+git commit -qm "Set acceptance examples before coding"
+base=$(git rev-parse HEAD)
+worker="$root/worker"
+token=$("$bin" preview --coder "$worker" --reviewer "$worker" --review-design --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+"$bin" run --coder "$worker" --reviewer "$worker" --approve "$token"
+"$bin" status --json | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["phase"]=="ready" and s["tasks"]["implement"]["rounds"]==2'
+test "$(git rev-parse main)" = "$base"
+echo "Two rounds, independent acceptance and unchanged main. Inspect with:"
+echo "cd '$root/project' && git diff main codex/milestone-distance-$token"

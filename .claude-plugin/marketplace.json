@@ -1,0 +1,11 @@
+{
+  "name": "foreman",
+  "owner": { "name": "El3ssar" },
+  "plugins": [
+    {
+      "name": "foreman",
+      "source": "./",
+      "description": "Five skills for planning and running milestones with the Foreman CLI."
+    }
+  ]
+}

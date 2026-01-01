@@ -1,0 +1,4 @@
+interface:
+  display_name: "Revise a Milestone"
+  short_description: "Review changes and preserve verified milestone work"
+  default_prompt: "Use $milestone-replan to turn my answers into a revision of the active milestone and wait for my approval before applying it and resuming."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Order Milestones"
+  short_description: "Order outcomes from an approved map"
+  default_prompt: "Use $milestone-roadmap to propose a roadmap and wait for my decision."

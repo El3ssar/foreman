@@ -1,0 +1,5 @@
+{
+  "name": "foreman",
+  "version": "0.3.0",
+  "description": "Coordinate local Git projects with the separately installed Foreman CLI."
+}

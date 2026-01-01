@@ -1,0 +1,4 @@
+interface:
+  display_name: "Run a Milestone"
+  short_description: "Coordinate coding, review and local integration"
+  default_prompt: "Use $milestone-run to inspect milestone status in the original checkout and give one safe next action."
